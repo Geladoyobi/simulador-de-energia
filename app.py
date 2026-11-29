@@ -353,3 +353,59 @@ if st.session_state.equipamentos:
 
 else:
     st.info("Cadastre equipamentos para visualizar a curva de demanda.")
+
+
+# =====================================
+# INDICADORES DE DEMANDA
+# =====================================
+
+# Demanda máxima
+demanda_maxima = df_demanda["Demanda (kW)"].max()
+
+# Demanda média em 24 horas
+energia_diaria = df_demanda["Demanda (kW)"].sum()
+demanda_media = energia_diaria / 24
+
+# Fator de carga
+if demanda_maxima > 0:
+    fator_carga = demanda_media / demanda_maxima
+else:
+    fator_carga = 0
+
+# Horários de demanda máxima
+horarios_pico = df_demanda.loc[
+    df_demanda["Demanda (kW)"] == demanda_maxima,
+    "Hora"
+].tolist()
+
+# Exibição dos indicadores
+st.subheader("Indicadores de Demanda")
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Demanda Máxima",
+    f"{demanda_maxima:.2f} kW"
+)
+
+col2.metric(
+    "Demanda Média",
+    f"{demanda_media:.2f} kW"
+)
+
+col3.metric(
+    "Fator de Carga",
+    f"{fator_carga * 100:.2f}%"
+)
+
+col4.metric(
+    "Energia Diária",
+    f"{energia_diaria:.2f} kWh"
+)
+
+if horarios_pico:
+    st.info(
+        "Horário(s) de pico: "
+        + ", ".join(f"{h:02d}h" for h in horarios_pico)
+    )
+
