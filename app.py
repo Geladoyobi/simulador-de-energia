@@ -403,9 +403,17 @@ col4.metric(
     f"{energia_diaria:.2f} kWh"
 )
 
+
 if horarios_pico:
+    horarios_formatados = []
+
+    for h in horarios_pico:
+        hora = int(h)
+        horarios_formatados.append(f"{hora:02d}h")
+
     st.info(
         "Horário(s) de pico: "
-        + ", ".join(f"{h:02d}h" for h in horarios_pico)
+        + ", ".join(horarios_formatados)
     )
+
 
