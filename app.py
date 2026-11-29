@@ -244,7 +244,10 @@ else:
             "Custo estimado",
             f"R$ {custo_mensal:.2f}"
         )
-
+        col5.metric(
+    "Fator de Demanda",
+    f"{fator_demanda * 100:.2f}%"
+)
         st.divider()
 
         # TABELA DE CONSUMO
