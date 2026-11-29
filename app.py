@@ -2,6 +2,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import math
 
 # ==========================================
 # CONFIGURACAO DA PAGINA
@@ -639,6 +640,117 @@ else:
             "de potências."
         )
 
+
+        # ==================================
+        # SIMULADOR DE CORRECAO DO FP
+        # ==================================
+
+        st.divider()
+
+        st.header("🔧 Simulador de Correção do Fator de Potência")
+
+        st.write(
+            "Simule a compensação de potência reativa "
+            "para melhorar o fator de potência."
+        )
+
+        fator_potencia_desejado = st.slider(
+            "Fator de potência desejado",
+            min_value=0.50,
+            max_value=1.00,
+            value=0.98,
+            step=0.01,
+            key="fp_desejado"
+        )
+
+        if fator_potencia_desejado < fator_potencia:
+
+            st.warning(
+                "O fator de potência desejado precisa ser igual "
+                "ou maior que o fator de potência atual para "
+                "simular uma compensação capacitiva."
+            )
+
+        else:
+
+            # Angulos dos fatores de potencia
+            angulo_atual = math.acos(fator_potencia)
+            angulo_desejado = math.acos(fator_potencia_desejado)
+
+            # Potencia reativa antes e depois da compensacao
+            reativa_atual = (
+                potencia_ativa * math.tan(angulo_atual)
+            )
+
+            reativa_desejada = (
+                potencia_ativa * math.tan(angulo_desejado)
+            )
+
+            # Potencia reativa de compensacao
+            potencia_compensacao = (
+                reativa_atual - reativa_desejada
+            )
+
+            st.subheader("Resultados da simulação")
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "FP atual",
+                f"{fator_potencia:.2f}"
+            )
+
+            col2.metric(
+                "FP desejado",
+                f"{fator_potencia_desejado:.2f}"
+            )
+
+            col3.metric(
+                "Compensação necessária",
+                f"{potencia_compensacao:.2f} kVAr"
+            )
+
+            st.write(
+                f"Potência reativa antes: "
+                f"{reativa_atual:.2f} kVAr"
+            )
+
+            st.write(
+                f"Potência reativa depois: "
+                f"{reativa_desejada:.2f} kVAr"
+            )
+
+            # Grafico comparativo
+            dados_correcao = pd.DataFrame({
+                "Situação": [
+                    "Antes da correção",
+                    "Depois da correção"
+                ],
+                "Potência reativa (kVAr)": [
+                    reativa_atual,
+                    reativa_desejada
+                ]
+            })
+
+            grafico_correcao = px.bar(
+                dados_correcao,
+                x="Situação",
+                y="Potência reativa (kVAr)",
+                color="Situação",
+                title="Comparação da potência reativa"
+            )
+
+            st.plotly_chart(
+                grafico_correcao,
+                use_container_width=True
+            )
+
+            st.info(
+                "Esta é uma simulação matemática de compensação "
+                "reativa. O resultado não representa automaticamente "
+                "o dimensionamento de um banco de capacitores real."
+            )
+        
         st.caption(
             "Cálculo simplificado: I = P / (V × FP). "
             "Modelo monofásico, com fator de potência configurável. "
