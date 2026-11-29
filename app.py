@@ -277,3 +277,79 @@ else:
         st.info(
             "Cadastre equipamentos para visualizar os cálculos."
         )
+
+# ==========================================
+# CURVA DE DEMANDA DIÁRIA
+# ==========================================
+
+st.subheader("Curva de Demanda - 24 horas")
+
+if st.session_state.equipamentos:
+
+    horas = list(range(24))
+    demanda = []
+
+    # Calcula a potência utilizada em cada hora
+    for hora in horas:
+
+        potencia_hora = 0
+
+        for eq in st.session_state.equipamentos:
+
+            hora_inicio = eq["Início"]
+            hora_fim = eq["Término"]
+
+            potencia = eq["Potência (W)"]
+            quantidade = eq["Quantidade"]
+
+            # Verifica se o equipamento está ligado nessa hora
+            if hora_inicio <= hora < hora_fim:
+
+                potencia_hora += potencia * quantidade
+
+        # Converte W para kW
+        demanda.append(potencia_hora / 1000)
+
+    # Cria tabela da demanda
+    df_demanda = pd.DataFrame({
+        "Hora": [f"{h:02d}:00" for h in horas],
+        "Demanda (kW)": demanda
+    })
+
+    # Identifica a demanda máxima
+    demanda_maxima = max(demanda)
+    hora_pico = demanda.index(demanda_maxima)
+
+    # Indicadores
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Demanda máxima",
+        f"{demanda_maxima:.2f} kW"
+    )
+
+    col2.metric(
+        "Horário de pico",
+        f"{hora_pico:02d}:00"
+    )
+
+    # Gráfico da curva de demanda
+    fig_demanda = px.line(
+        df_demanda,
+        x="Hora",
+        y="Demanda (kW)",
+        markers=True,
+        title="Demanda elétrica ao longo do dia"
+    )
+
+    fig_demanda.update_layout(
+        xaxis_title="Horário",
+        yaxis_title="Demanda (kW)",
+        xaxis=dict(type="category"),
+        hovermode="x unified"
+    )
+
+    st.plotly_chart(fig_demanda, use_container_width=True)
+
+else:
+    st.info("Cadastre equipamentos para visualizar a curva de demanda.")
