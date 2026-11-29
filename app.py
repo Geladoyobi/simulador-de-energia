@@ -372,48 +372,33 @@ if demanda_maxima > 0:
 else:
     fator_carga = 0
 
+
 # Horários de demanda máxima
 horarios_pico = df_demanda.loc[
     df_demanda["Demanda (kW)"] == demanda_maxima,
     "Hora"
 ].tolist()
 
-# Exibição dos indicadores
-st.subheader("Indicadores de Demanda")
+# Formatação dos horários
+horarios_formatados = []
 
-col1, col2, col3, col4 = st.columns(4)
+for h in horarios_pico:
+    hora_texto = str(h).strip()
 
-col1.metric(
-    "Demanda Máxima",
-    f"{demanda_maxima:.2f} kW"
-)
+    # Remove o sufixo h, caso exista
+    hora_texto = hora_texto.replace("h", "")
 
-col2.metric(
-    "Demanda Média",
-    f"{demanda_media:.2f} kW"
-)
+    # Caso esteja no formato HH:MM
+    hora_texto = hora_texto.split(":")[0]
 
-col3.metric(
-    "Fator de Carga",
-    f"{fator_carga * 100:.2f}%"
-)
-
-col4.metric(
-    "Energia Diária",
-    f"{energia_diaria:.2f} kWh"
-)
-
-
-if horarios_pico:
-    horarios_formatados = []
-
-    for h in horarios_pico:
-        hora = int(h)
+    try:
+        hora = int(float(hora_texto))
         horarios_formatados.append(f"{hora:02d}h")
+    except (ValueError, TypeError):
+        horarios_formatados.append(str(h))
 
+if horarios_formatados:
     st.info(
         "Horário(s) de pico: "
         + ", ".join(horarios_formatados)
     )
-
-
