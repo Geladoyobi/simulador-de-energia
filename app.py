@@ -421,6 +421,20 @@ if demanda_maxima > 0:
 else:
     fator_carga = 0
 
+# ======================================
+# FATOR DE DEMANDA
+# ======================================
+
+potencia_instalada_kw = sum(
+    eq["Potência (W)"] * eq["Quantidade"]
+    for eq in st.session_state.equipamentos
+) / 1000
+
+if potencia_instalada_kw > 0:
+    fator_demanda = demanda_maxima / potencia_instalada_kw
+else:
+    fator_demanda = 0
+
 
 # Horários de demanda máxima
 horarios_pico = df_demanda.loc[
@@ -452,18 +466,3 @@ if horarios_formatados:
         + ", ".join(horarios_formatados)
     )
 
-# ======================================
-# FATOR DE DEMANDA
-# ======================================
-
-# Potência instalada em kW
-potencia_instalada_kw = sum(
-    eq["Potência (W)"] * eq["Quantidade"]
-    for eq in st.session_state.equipamentos
-) / 1000
-
-# Calcula fator de demanda
-if potencia_instalada_kw > 0:
-    fator_demanda = demanda_maxima / potencia_instalada_kw
-else:
-    fator_demanda = 0
