@@ -223,7 +223,7 @@ else:
         custo_mensal = consumo_mensal * tarifa
 
         # INDICADORES
-        col1, col2, col3, col4 = st.columns(4)
+        col1, col2, col3, col4, col5 = st.columns(5)
 
         col1.metric(
             "Potência instalada",
@@ -341,7 +341,7 @@ if st.session_state.equipamentos:
 
     st.subheader("Indicadores de Demanda")
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4, col5 = st.columns(5)
 
     col1.metric(
         "Demanda Máxima",
@@ -448,3 +448,19 @@ if horarios_formatados:
         "Horário(s) de pico: "
         + ", ".join(horarios_formatados)
     )
+
+# ======================================
+# FATOR DE DEMANDA
+# ======================================
+
+# Potência instalada em kW
+potencia_instalada_kw = sum(
+    eq["Potência (W)"] * eq["Quantidade"]
+    for eq in st.session_state.equipamentos
+) / 1000
+
+# Calcula fator de demanda
+if potencia_instalada_kw > 0:
+    fator_demanda = demanda_maxima / potencia_instalada_kw
+else:
+    fator_demanda = 0
