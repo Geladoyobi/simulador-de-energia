@@ -530,6 +530,115 @@ else:
             use_container_width=True
         )
 
+        # ==================================
+        # ANALISE DE POTENCIAS ELETRICAS
+        # ==================================
+
+        st.divider()
+
+        st.header("⚡ Análise de Potências Elétricas")
+
+        # Potencia ativa baseada na demanda maxima
+        potencia_ativa = demanda_maxima
+
+        # Potencia aparente
+        potencia_aparente = (
+            potencia_ativa / fator_potencia
+        )
+
+        # Potencia reativa
+        potencia_reativa = (
+            (potencia_aparente ** 2 - potencia_ativa ** 2) ** 0.5
+        )
+
+        st.write(
+            "Resultados calculados considerando a demanda máxima "
+            "e o fator de potência selecionado."
+        )
+
+        # ==================================
+        # INDICADORES DE POTENCIA
+        # ==================================
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Potência ativa (P)",
+            f"{potencia_ativa:.2f} kW"
+        )
+
+        col2.metric(
+            "Potência aparente (S)",
+            f"{potencia_aparente:.2f} kVA"
+        )
+
+        col3.metric(
+            "Potência reativa (Q)",
+            f"{potencia_reativa:.2f} kVAr"
+        )
+
+        # ==================================
+        # TRIANGULO DE POTENCIAS
+        # ==================================
+
+        st.subheader("Triângulo de Potências")
+
+        dados_triangulo = pd.DataFrame({
+            "Potência ativa (kW)": [
+                0,
+                potencia_ativa,
+                potencia_ativa,
+                0
+            ],
+            "Potência reativa (kVAr)": [
+                0,
+                0,
+                potencia_reativa,
+                0
+            ]
+        })
+
+        grafico_triangulo = px.line(
+            dados_triangulo,
+            x="Potência ativa (kW)",
+            y="Potência reativa (kVAr)",
+            markers=True,
+            title="Representação do triângulo de potências"
+        )
+
+        st.plotly_chart(
+            grafico_triangulo,
+            use_container_width=True
+        )
+
+        # ==================================
+        # INTERPRETACAO
+        # ==================================
+
+        st.subheader("Interpretação dos resultados")
+
+        st.write(
+            f"A potência ativa calculada foi de "
+            f"{potencia_ativa:.2f} kW."
+        )
+
+        st.write(
+            f"A potência aparente foi de "
+            f"{potencia_aparente:.2f} kVA."
+        )
+
+        st.write(
+            f"A potência reativa foi de "
+            f"{potencia_reativa:.2f} kVAr."
+        )
+
+        st.info(
+            f"Com fator de potência de {fator_potencia:.2f}, "
+            "o sistema apresenta uma relação entre potência ativa "
+            "e aparente que pode ser analisada pelo triângulo "
+            "de potências."
+        )
+
         st.caption(
             "Cálculo simplificado: I = P / (V × FP). "
             "Modelo monofásico, com fator de potência configurável. "
