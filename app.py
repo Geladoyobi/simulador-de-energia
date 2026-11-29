@@ -278,6 +278,7 @@ else:
             "Cadastre equipamentos para visualizar os cálculos."
         )
 
+
 # ==========================================
 # CURVA DE DEMANDA DIÁRIA
 # ==========================================
@@ -302,12 +303,9 @@ if st.session_state.equipamentos:
             potencia = eq["Potência (W)"]
             quantidade = eq["Quantidade"]
 
-            # Verifica se o equipamento está ligado nessa hora
             if hora_inicio <= hora < hora_fim:
-
                 potencia_hora += potencia * quantidade
 
-        # Converte W para kW
         demanda.append(potencia_hora / 1000)
 
     # Cria tabela da demanda
@@ -316,24 +314,65 @@ if st.session_state.equipamentos:
         "Demanda (kW)": demanda
     })
 
-    # Identifica a demanda máxima
-    demanda_maxima = max(demanda)
-    hora_pico = demanda.index(demanda_maxima)
+    # ======================================
+    # INDICADORES DE DEMANDA
+    # ======================================
 
-    # Indicadores
-    col1, col2 = st.columns(2)
+    demanda_maxima = df_demanda["Demanda (kW)"].max()
+
+    energia_diaria = df_demanda["Demanda (kW)"].sum()
+
+    demanda_media = energia_diaria / 24
+
+    if demanda_maxima > 0:
+        fator_carga = demanda_media / demanda_maxima
+    else:
+        fator_carga = 0
+
+    # Identifica todos os horários de pico
+    horarios_pico = df_demanda.loc[
+        df_demanda["Demanda (kW)"] == demanda_maxima,
+        "Hora"
+    ].tolist()
+
+    # ======================================
+    # EXIBIÇÃO DOS INDICADORES
+    # ======================================
+
+    st.subheader("Indicadores de Demanda")
+
+    col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Demanda máxima",
+        "Demanda Máxima",
         f"{demanda_maxima:.2f} kW"
     )
 
     col2.metric(
-        "Horário de pico",
-        f"{hora_pico:02d}:00"
+        "Demanda Média",
+        f"{demanda_media:.2f} kW"
     )
 
-    # Gráfico da curva de demanda
+    col3.metric(
+        "Fator de Carga",
+        f"{fator_carga * 100:.2f}%"
+    )
+
+    col4.metric(
+        "Energia Diária",
+        f"{energia_diaria:.2f} kWh"
+    )
+
+    if horarios_pico:
+        st.info(
+            "Horário(s) de pico: "
+            + ", ".join(horarios_pico)
+        )
+
+    # ======================================
+    # GRÁFICO DA CURVA DE DEMANDA
+    # ======================================
+
     fig_demanda = px.line(
         df_demanda,
         x="Hora",
@@ -349,10 +388,17 @@ if st.session_state.equipamentos:
         hovermode="x unified"
     )
 
-    st.plotly_chart(fig_demanda, use_container_width=True)
+    st.plotly_chart(
+        fig_demanda,
+        use_container_width=True
+    )
 
 else:
-    st.info("Cadastre equipamentos para visualizar a curva de demanda.")
+    st.info(
+        "Cadastre equipamentos para visualizar "
+        "a curva de demanda."
+    )
+
 
 
 # =====================================
