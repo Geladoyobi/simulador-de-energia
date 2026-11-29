@@ -4,7 +4,7 @@ import pandas as pd
 import plotly.express as px
 
 # ==========================================
-# CONFIGURAÇÃO DA PÁGINA
+# CONFIGURACAO DA PAGINA
 # ==========================================
 
 st.set_page_config(
@@ -17,9 +17,8 @@ st.title("⚡ ENERGY MONITOR")
 st.caption("Sistema de análise de consumo de energia elétrica")
 st.divider()
 
-
 # ==========================================
-# INICIALIZAÇÃO
+# INICIALIZACAO
 # ==========================================
 
 if "equipamentos" not in st.session_state:
@@ -27,7 +26,6 @@ if "equipamentos" not in st.session_state:
 
 if "proximo_id" not in st.session_state:
     st.session_state.proximo_id = 1
-
 
 # ==========================================
 # MENU
@@ -39,7 +37,6 @@ pagina = st.sidebar.radio(
     "Navegação",
     ["Visão geral", "Equipamentos"]
 )
-
 
 # ==========================================
 # CADASTRO DE EQUIPAMENTOS
@@ -178,9 +175,8 @@ if pagina == "Equipamentos":
 
         st.info("Nenhum equipamento cadastrado.")
 
-
 # ==========================================
-# VISÃO GERAL E ANÁLISE ELÉTRICA
+# VISAO GERAL E ANALISE ELETRICA
 # ==========================================
 
 else:
@@ -218,7 +214,7 @@ else:
         )
 
         # ==================================
-        # CÁLCULOS DE CONSUMO
+        # CALCULOS DE CONSUMO
         # ==================================
 
         potencia_total = tabela[
@@ -360,7 +356,7 @@ else:
         )
 
         # ==================================
-        # GRÁFICO DE CONSUMO MENSAL
+        # GRAFICO DE CONSUMO MENSAL
         # ==================================
 
         st.subheader("Consumo mensal por equipamento")
@@ -421,8 +417,131 @@ else:
             )
 
         # ==================================
-        # GRÁFICO DA CURVA DE DEMANDA
+        # ANALISE DE CORRENTE ELETRICA
         # ==================================
+
+        st.divider()
+
+        st.header("⚡ Análise de Corrente Elétrica")
+
+        st.write(
+            "Comparação da corrente estimada para "
+            "diferentes tensões de alimentação."
+        )
+
+        fator_potencia = st.slider(
+            "Fator de potência",
+            min_value=0.50,
+            max_value=1.00,
+            value=0.92,
+            step=0.01
+        )
+
+        # Potencias em watts
+        potencia_demanda_w = demanda_maxima * 1000
+        potencia_instalada_w = potencia_total
+
+        # Calculo simplificado monofasico
+        corrente_demanda_127 = (
+            potencia_demanda_w / (127 * fator_potencia)
+        )
+
+        corrente_demanda_220 = (
+            potencia_demanda_w / (220 * fator_potencia)
+        )
+
+        corrente_instalada_127 = (
+            potencia_instalada_w / (127 * fator_potencia)
+        )
+
+        corrente_instalada_220 = (
+            potencia_instalada_w / (220 * fator_potencia)
+        )
+
+        # ==================================
+        # RESULTADOS DA COMPARACAO
+        # ==================================
+
+        st.subheader("Corrente pela demanda máxima")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Corrente em 127 V",
+            f"{corrente_demanda_127:.2f} A"
+        )
+
+        col2.metric(
+            "Corrente em 220 V",
+            f"{corrente_demanda_220:.2f} A"
+        )
+
+        st.subheader("Corrente pela potência instalada")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Corrente em 127 V",
+            f"{corrente_instalada_127:.2f} A"
+        )
+
+        col2.metric(
+            "Corrente em 220 V",
+            f"{corrente_instalada_220:.2f} A"
+        )
+
+        # ==================================
+        # GRAFICO COMPARATIVO
+        # ==================================
+
+        dados_corrente = pd.DataFrame({
+            "Tensão": [
+                "127 V",
+                "220 V",
+                "127 V",
+                "220 V"
+            ],
+            "Corrente (A)": [
+                corrente_demanda_127,
+                corrente_demanda_220,
+                corrente_instalada_127,
+                corrente_instalada_220
+            ],
+            "Tipo": [
+                "Demanda máxima",
+                "Demanda máxima",
+                "Potência instalada",
+                "Potência instalada"
+            ]
+        })
+
+        grafico_corrente = px.bar(
+            dados_corrente,
+            x="Tensão",
+            y="Corrente (A)",
+            color="Tipo",
+            barmode="group",
+            title="Comparação de corrente: 127 V x 220 V",
+            text_auto=".2f"
+        )
+
+        st.plotly_chart(
+            grafico_corrente,
+            use_container_width=True
+        )
+
+        st.caption(
+            "Cálculo simplificado: I = P / (V × FP). "
+            "Modelo monofásico, com fator de potência configurável. "
+            "Os resultados são estimativas acadêmicas e não "
+            "substituem um projeto elétrico dimensionado."
+        )
+
+        # ==================================
+        # GRAFICO DA CURVA DE DEMANDA
+        # ==================================
+
+        st.divider()
 
         st.subheader("Curva de Demanda - 24 horas")
 
