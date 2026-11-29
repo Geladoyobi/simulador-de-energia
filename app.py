@@ -3,6 +3,10 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
+# ==========================================
+# CONFIGURAÇÃO DA PÁGINA
+# ==========================================
+
 st.set_page_config(
     page_title="Energy Monitor",
     page_icon="⚡",
@@ -13,14 +17,22 @@ st.title("⚡ ENERGY MONITOR")
 st.caption("Sistema de análise de consumo de energia elétrica")
 st.divider()
 
+
+# ==========================================
 # INICIALIZAÇÃO
+# ==========================================
+
 if "equipamentos" not in st.session_state:
     st.session_state.equipamentos = []
 
 if "proximo_id" not in st.session_state:
     st.session_state.proximo_id = 1
 
+
+# ==========================================
 # MENU
+# ==========================================
+
 st.sidebar.title("Menu")
 
 pagina = st.sidebar.radio(
@@ -28,9 +40,10 @@ pagina = st.sidebar.radio(
     ["Visão geral", "Equipamentos"]
 )
 
-# =================================
+
+# ==========================================
 # CADASTRO DE EQUIPAMENTOS
-# =================================
+# ==========================================
 
 if pagina == "Equipamentos":
 
@@ -93,6 +106,7 @@ if pagina == "Equipamentos":
                 st.success("Equipamento cadastrado!")
 
             else:
+
                 st.warning(
                     "Verifique o nome, potência e horários."
                 )
@@ -103,7 +117,6 @@ if pagina == "Equipamentos":
 
     if st.session_state.equipamentos:
 
-        # LISTAGEM INDIVIDUAL
         for equipamento in st.session_state.equipamentos:
 
             id_equipamento = equipamento["ID"]
@@ -140,7 +153,6 @@ if pagina == "Equipamentos":
 
             st.divider()
 
-        # TABELA
         tabela = pd.DataFrame(
             st.session_state.equipamentos
         )
@@ -153,7 +165,6 @@ if pagina == "Equipamentos":
             hide_index=True
         )
 
-        # LIMPAR TODOS
         if st.button(
             "🗑️ Limpar todos os equipamentos",
             type="secondary"
@@ -167,15 +178,20 @@ if pagina == "Equipamentos":
 
         st.info("Nenhum equipamento cadastrado.")
 
-# =================================
-# VISÃO GERAL E CONSUMO
-# =================================
+
+# ==========================================
+# VISÃO GERAL E ANÁLISE ELÉTRICA
+# ==========================================
 
 else:
 
     st.header("Análise de consumo")
 
     if st.session_state.equipamentos:
+
+        # ==================================
+        # TABELA DE EQUIPAMENTOS
+        # ==================================
 
         tabela = pd.DataFrame(
             st.session_state.equipamentos
@@ -201,9 +217,15 @@ else:
             tabela["Consumo diário (kWh)"] * 30
         )
 
+        # ==================================
+        # CÁLCULOS DE CONSUMO
+        # ==================================
+
         potencia_total = tabela[
             "Potência total (W)"
         ].sum()
+
+        potencia_instalada_kw = potencia_total / 1000
 
         consumo_diario = tabela[
             "Consumo diário (kWh)"
@@ -222,12 +244,85 @@ else:
 
         custo_mensal = consumo_mensal * tarifa
 
-        # INDICADORES
+        # ==================================
+        # CURVA DE DEMANDA
+        # ==================================
+
+        horas = list(range(24))
+        demanda = []
+
+        for hora in horas:
+
+            potencia_hora = 0
+
+            for eq in st.session_state.equipamentos:
+
+                hora_inicio = eq["Início"]
+                hora_fim = eq["Término"]
+
+                potencia = eq["Potência (W)"]
+                quantidade = eq["Quantidade"]
+
+                if hora_inicio <= hora < hora_fim:
+
+                    potencia_hora += potencia * quantidade
+
+            demanda.append(potencia_hora / 1000)
+
+        df_demanda = pd.DataFrame({
+            "Hora": [f"{h:02d}:00" for h in horas],
+            "Demanda (kW)": demanda
+        })
+
+        # ==================================
+        # INDICADORES DE DEMANDA
+        # ==================================
+
+        demanda_maxima = df_demanda[
+            "Demanda (kW)"
+        ].max()
+
+        energia_diaria = df_demanda[
+            "Demanda (kW)"
+        ].sum()
+
+        demanda_media = energia_diaria / 24
+
+        if demanda_maxima > 0:
+
+            fator_carga = (
+                demanda_media / demanda_maxima
+            )
+
+        else:
+
+            fator_carga = 0
+
+        # ==================================
+        # FATOR DE DEMANDA
+        # ==================================
+
+        if potencia_instalada_kw > 0:
+
+            fator_demanda = (
+                demanda_maxima / potencia_instalada_kw
+            )
+
+        else:
+
+            fator_demanda = 0
+
+        # ==================================
+        # INDICADORES PRINCIPAIS
+        # ==================================
+
+        st.subheader("Indicadores gerais")
+
         col1, col2, col3, col4, col5 = st.columns(5)
 
         col1.metric(
             "Potência instalada",
-            f"{potencia_total / 1000:.2f} kW"
+            f"{potencia_instalada_kw:.2f} kW"
         )
 
         col2.metric(
@@ -244,13 +339,18 @@ else:
             "Custo estimado",
             f"R$ {custo_mensal:.2f}"
         )
+
         col5.metric(
-    "Fator de Demanda",
-    f"{fator_demanda * 100:.2f}%"
-)
+            "Fator de demanda",
+            f"{fator_demanda * 100:.2f}%"
+        )
+
         st.divider()
 
+        # ==================================
         # TABELA DE CONSUMO
+        # ==================================
+
         st.subheader("Consumo por equipamento")
 
         st.dataframe(
@@ -259,7 +359,10 @@ else:
             hide_index=True
         )
 
-        # GRÁFICO
+        # ==================================
+        # GRÁFICO DE CONSUMO MENSAL
+        # ==================================
+
         st.subheader("Consumo mensal por equipamento")
 
         grafico = px.bar(
@@ -275,194 +378,76 @@ else:
             use_container_width=True
         )
 
+        st.divider()
+
+        # ==================================
+        # INDICADORES DE DEMANDA
+        # ==================================
+
+        st.subheader("Indicadores de Demanda")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Demanda máxima",
+            f"{demanda_maxima:.2f} kW"
+        )
+
+        col2.metric(
+            "Demanda média",
+            f"{demanda_media:.2f} kW"
+        )
+
+        col3.metric(
+            "Fator de carga",
+            f"{fator_carga * 100:.2f}%"
+        )
+
+        col4.metric(
+            "Energia diária",
+            f"{energia_diaria:.2f} kWh"
+        )
+
+        horarios_pico = df_demanda.loc[
+            df_demanda["Demanda (kW)"] == demanda_maxima,
+            "Hora"
+        ].tolist()
+
+        if horarios_pico:
+
+            st.info(
+                "Horário(s) de pico: "
+                + ", ".join(horarios_pico)
+            )
+
+        # ==================================
+        # GRÁFICO DA CURVA DE DEMANDA
+        # ==================================
+
+        st.subheader("Curva de Demanda - 24 horas")
+
+        fig_demanda = px.line(
+            df_demanda,
+            x="Hora",
+            y="Demanda (kW)",
+            markers=True,
+            title="Demanda elétrica ao longo do dia"
+        )
+
+        fig_demanda.update_layout(
+            xaxis_title="Horário",
+            yaxis_title="Demanda (kW)",
+            xaxis=dict(type="category"),
+            hovermode="x unified"
+        )
+
+        st.plotly_chart(
+            fig_demanda,
+            use_container_width=True
+        )
+
     else:
 
         st.info(
             "Cadastre equipamentos para visualizar os cálculos."
         )
-
-
-# ==========================================
-# CURVA DE DEMANDA DIÁRIA
-# ==========================================
-
-st.subheader("Curva de Demanda - 24 horas")
-
-if st.session_state.equipamentos:
-
-    horas = list(range(24))
-    demanda = []
-
-    # Calcula a potência utilizada em cada hora
-    for hora in horas:
-
-        potencia_hora = 0
-
-        for eq in st.session_state.equipamentos:
-
-            hora_inicio = eq["Início"]
-            hora_fim = eq["Término"]
-
-            potencia = eq["Potência (W)"]
-            quantidade = eq["Quantidade"]
-
-            if hora_inicio <= hora < hora_fim:
-                potencia_hora += potencia * quantidade
-
-        demanda.append(potencia_hora / 1000)
-
-    # Cria tabela da demanda
-    df_demanda = pd.DataFrame({
-        "Hora": [f"{h:02d}:00" for h in horas],
-        "Demanda (kW)": demanda
-    })
-
-    # ======================================
-    # INDICADORES DE DEMANDA
-    # ======================================
-
-    demanda_maxima = df_demanda["Demanda (kW)"].max()
-
-    energia_diaria = df_demanda["Demanda (kW)"].sum()
-
-    demanda_media = energia_diaria / 24
-
-    if demanda_maxima > 0:
-        fator_carga = demanda_media / demanda_maxima
-    else:
-        fator_carga = 0
-
-    # Identifica todos os horários de pico
-    horarios_pico = df_demanda.loc[
-        df_demanda["Demanda (kW)"] == demanda_maxima,
-        "Hora"
-    ].tolist()
-
-    # ======================================
-    # EXIBIÇÃO DOS INDICADORES
-    # ======================================
-
-    st.subheader("Indicadores de Demanda")
-
-    col1, col2, col3, col4, col5 = st.columns(5)
-
-    col1.metric(
-        "Demanda Máxima",
-        f"{demanda_maxima:.2f} kW"
-    )
-
-    col2.metric(
-        "Demanda Média",
-        f"{demanda_media:.2f} kW"
-    )
-
-    col3.metric(
-        "Fator de Carga",
-        f"{fator_carga * 100:.2f}%"
-    )
-
-    col4.metric(
-        "Energia Diária",
-        f"{energia_diaria:.2f} kWh"
-    )
-
-    if horarios_pico:
-        st.info(
-            "Horário(s) de pico: "
-            + ", ".join(horarios_pico)
-        )
-
-    # ======================================
-    # GRÁFICO DA CURVA DE DEMANDA
-    # ======================================
-
-    fig_demanda = px.line(
-        df_demanda,
-        x="Hora",
-        y="Demanda (kW)",
-        markers=True,
-        title="Demanda elétrica ao longo do dia"
-    )
-
-    fig_demanda.update_layout(
-        xaxis_title="Horário",
-        yaxis_title="Demanda (kW)",
-        xaxis=dict(type="category"),
-        hovermode="x unified"
-    )
-
-    st.plotly_chart(
-        fig_demanda,
-        use_container_width=True
-    )
-
-else:
-    st.info(
-        "Cadastre equipamentos para visualizar "
-        "a curva de demanda."
-    )
-
-
-
-# =====================================
-# INDICADORES DE DEMANDA
-# =====================================
-
-# Demanda máxima
-demanda_maxima = df_demanda["Demanda (kW)"].max()
-
-# Demanda média em 24 horas
-energia_diaria = df_demanda["Demanda (kW)"].sum()
-demanda_media = energia_diaria / 24
-
-# Fator de carga
-if demanda_maxima > 0:
-    fator_carga = demanda_media / demanda_maxima
-else:
-    fator_carga = 0
-
-# ======================================
-# FATOR DE DEMANDA
-# ======================================
-
-potencia_instalada_kw = sum(
-    eq["Potência (W)"] * eq["Quantidade"]
-    for eq in st.session_state.equipamentos
-) / 1000
-
-if potencia_instalada_kw > 0:
-    fator_demanda = demanda_maxima / potencia_instalada_kw
-else:
-    fator_demanda = 0
-
-
-# Horários de demanda máxima
-horarios_pico = df_demanda.loc[
-    df_demanda["Demanda (kW)"] == demanda_maxima,
-    "Hora"
-].tolist()
-
-# Formatação dos horários
-horarios_formatados = []
-
-for h in horarios_pico:
-    hora_texto = str(h).strip()
-
-    # Remove o sufixo h, caso exista
-    hora_texto = hora_texto.replace("h", "")
-
-    # Caso esteja no formato HH:MM
-    hora_texto = hora_texto.split(":")[0]
-
-    try:
-        hora = int(float(hora_texto))
-        horarios_formatados.append(f"{hora:02d}h")
-    except (ValueError, TypeError):
-        horarios_formatados.append(str(h))
-
-if horarios_formatados:
-    st.info(
-        "Horário(s) de pico: "
-        + ", ".join(horarios_formatados)
-    )
-
